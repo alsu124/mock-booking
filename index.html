@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Запись на мок</title>
+<link id="fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style id="css">
+/* Layout: one column — header, day columns with time slots, booking panel under the grid; owner tools inline */
+:root{
+  --bg:#F4F6FA; --surface:#FFFFFF; --ink:#141A2C; --muted:#5D6579; --line:#DCE1EB;
+  --accent:#2C47D3; --accent-ink:#FFFFFF; --accent-soft:#E5E9FC; --taken:#A2A8B7; --ok:#1C7A4B; --ok-soft:#E1F3E9; --err:#B3261E; --err-soft:#FBE7E5;
+  --f-display:"Unbounded","Onest",system-ui,sans-serif; --f-body:"Onest",system-ui,-apple-system,"Segoe UI",sans-serif; --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1120; --surface:#171B2E; --ink:#E8EBF5; --muted:#9AA1B8; --line:#2A3049;
+  --accent:#8096FF; --accent-ink:#0E1120; --accent-soft:#222B57; --taken:#5A6078; --ok:#5CC98E; --ok-soft:#163626; --err:#FF8A80; --err-soft:#3A1A1A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1120; --surface:#171B2E; --ink:#E8EBF5; --muted:#9AA1B8; --line:#2A3049;
+  --accent:#8096FF; --accent-ink:#0E1120; --accent-soft:#222B57; --taken:#5A6078; --ok:#5CC98E; --ok-soft:#163626; --err:#FF8A80; --err-soft:#3A1A1A; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.wrap{max-width:1040px;margin:0 auto;padding-block:40px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:28px}
+header{display:flex;flex-direction:column;gap:10px;max-width:68ch}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+h1{font-family:var(--f-display);font-weight:600;font-size:clamp(26px,4.4vw,40px);line-height:1.12;margin:0;text-wrap:balance}
+h2{font-family:var(--f-display);font-weight:500;font-size:18px;margin:0}
+.about{margin:0;color:var(--muted);font-size:16px}
+.contact{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--muted)}
+.contact b{color:var(--ink);font-weight:600;user-select:all}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{font:inherit;font-weight:600;font-size:14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 14px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent}
+.btn.small{padding:5px 10px;font-size:13px;border-radius:8px}
+.btn:disabled{opacity:.55;cursor:default}
+.btn:focus-visible,.slot:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:14px}
+.day{display:flex;flex-direction:column;gap:8px;min-width:0}
+.day-h{display:flex;align-items:baseline;gap:8px;padding:0 2px 4px;border-bottom:1px solid var(--line)}
+.day-h .wd{font-weight:600;text-transform:capitalize}
+.day-h .dt{color:var(--muted);font-size:14px}
+.slot{font:inherit;text-align:left;display:flex;flex-direction:column;gap:2px;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.slot .t{font-family:var(--f-mono);font-size:15px;font-variant-numeric:tabular-nums}
+.slot .sub{font-size:12px;color:var(--muted)}
+.slot.free:hover{border-color:var(--accent)}
+.slot.sel{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.slot.taken,.slot.past{cursor:default;background:transparent;color:var(--taken);border-style:dashed}
+.slot.taken .t{text-decoration:line-through}
+.slot.mine{border-color:var(--ok);background:var(--ok-soft);cursor:default}
+.chip{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.mine .chip{color:var(--ok)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.panel.accent{border-color:var(--accent)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:560px){.grid2{grid-template-columns:1fr}}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted);min-width:0}
+input,textarea{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
+textarea{resize:vertical;min-height:64px}
+.note{font-size:13px;color:var(--muted);margin:0}
+.msg{border-radius:10px;padding:10px 14px;font-size:14px}
+.msg.ok{background:var(--ok-soft);color:var(--ok)}
+.msg.err{background:var(--err-soft);color:var(--err)}
+.msg.info{background:var(--accent-soft);color:var(--ink)}
+.empty{color:var(--muted);padding:24px;border:1px dashed var(--line);border-radius:12px;text-align:center}
+.edit-slot{display:grid;grid-template-columns:1fr auto;gap:6px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.edit-slot .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.edit-slot input[type=text]{font-size:13px;padding:5px 8px}
+.chk{flex-direction:row;align-items:center;gap:6px;font-weight:500;color:var(--ink)}
+.chk input{width:auto}
+.tbl-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+td.wrapc{min-width:140px;overflow-wrap:anywhere}
+footer{font-size:13px;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){.slot,.btn{transition:border-color .15s,background-color .15s,filter .15s}}
+</style>
+<div id="app"></div>
+<script type="application/json" id="state">{"config":{"heading":"Мок-собеседование по теории ML и DL","about":"Разбираем теорию так, как спрашивают на собеседованиях: bias–variance, регуляризация, градиентный бустинг, метрики, backprop, оптимизаторы, attention и трансформеры. 60 минут онлайн, в конце разбор ответов.","contact":"","tz":"Europe/Moscow","minutes":60},"slots":[{"id":"s1127a","start":"2026-11-27T08:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1127b","start":"2026-11-27T12:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1127c","start":"2026-11-27T16:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1128a","start":"2026-11-28T08:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1128b","start":"2026-11-28T12:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1129a","start":"2026-11-29T09:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1129b","start":"2026-11-29T13:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1130a","start":"2026-11-30T08:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1130b","start":"2026-11-30T12:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1130c","start":"2026-11-30T16:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1201a","start":"2026-12-01T08:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1201b","start":"2026-12-01T12:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1201c","start":"2026-12-01T16:00:00.000Z","minutes":60,"held":false,"holdNote":""}]}</script>
+<script id="main">
+(function(){
+  var TITLE = "Запись на мок";
+  var S = JSON.parse(document.getElementById("state").textContent);
+  var draft = null;
+  var ui = { selected:null, form:{name:"",contact:"",note:""}, msg:null, saving:false, busy:false, add:{date:"",time:"",minutes:""} };
+  var live = { db:null, user:null, uid:null, isOwner:false, canEditPage:false, canWrite:null, bookings:{}, requests:{}, dbState:"loading" };
+  var viewerTz = (function(){ try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch(e){ return "UTC"; } })();
+
+  function h(tag, props){
+    var el = document.createElement(tag);
+    if (props) for (var k in props){ var v = props[k]; if (v == null || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k === "text") el.textContent = v;
+      else if (k === "value") el.value = v;
+      else if (k === "checked") el.checked = !!v;
+      else if (k.slice(0,2) === "on") el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? "" : v); }
+    for (var i = 2; i < arguments.length; i++) append(el, arguments[i]);
+    return el;
+  }
+  function append(el, c){ if (c == null || c === false) return; if (Array.isArray(c)) { c.forEach(function(x){ append(el, x); }); return; } el.append(c.nodeType ? c : document.createTextNode(String(c))); }
+
+  /* ---------- time ---------- */
+  function fmt(iso, tz, opts){ var o = Object.assign({ timeZone: tz }, opts); return new Intl.DateTimeFormat("ru-RU", o).format(new Date(iso)); }
+  function hm(iso, tz){ return fmt(iso, tz, { hour:"2-digit", minute:"2-digit", hourCycle:"h23" }); }
+  function endIso(s){ return new Date(new Date(s.start).getTime() + s.minutes*60000).toISOString(); }
+  function dayKey(iso, tz){ return new Intl.DateTimeFormat("en-CA", { timeZone:tz, year:"numeric", month:"2-digit", day:"2-digit" }).format(new Date(iso)); }
+  function tzOffset(tz, t){
+    var p = {}; new Intl.DateTimeFormat("en-US", { timeZone:tz, hourCycle:"h23", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit" })
+      .formatToParts(new Date(t)).forEach(function(x){ p[x.type] = x.value; });
+    return Date.UTC(+p.year, +p.month-1, +p.day, (+p.hour)%24, +p.minute, +p.second) - Math.floor(t/1000)*1000;
+  }
+  function zonedToIso(date, time, tz){
+    var d = date.split("-").map(Number), t = time.split(":").map(Number);
+    var guess = Date.UTC(d[0], d[1]-1, d[2], t[0], t[1]);
+    var u = guess - tzOffset(tz, guess); u = guess - tzOffset(tz, u);
+    return new Date(u).toISOString();
+  }
+  function tzLabel(tz){ if (tz === "Europe/Moscow") return "МСК";
+    try { var p = new Intl.DateTimeFormat("ru-RU", { timeZone:tz, timeZoneName:"short" }).formatToParts(new Date()); for (var i=0;i<p.length;i++) if (p[i].type==="timeZoneName") return p[i].value; } catch(e){}
+    return tz; }
+  function sameZone(){ var n = Date.now(); try { return tzOffset(viewerTz, n) === tzOffset(S.config.tz, n); } catch(e){ return true; } }
+  function slotText(s){ var tz = S.config.tz;
+    return fmt(s.start, tz, { weekday:"short", day:"numeric", month:"long" }) + ", " + hm(s.start, tz) + "–" + hm(endIso(s), tz) + " (" + tzLabel(tz) + ")"; }
+
+  /* ---------- status ---------- */
+  function cur(){ return draft || S; }
+  function bookingFor(id){ var best = null;
+    Object.keys(live.bookings).forEach(function(uid){ var b = live.bookings[uid]; if (b && b.slotId === id && (!best || b.at < best.at)) best = { uid:uid, at:b.at }; });
+    return best; }
+  function status(s){
+    if (new Date(endIso(s)).getTime() < Date.now()) return "past";
+    if (s.held) return "taken";
+    var b = bookingFor(s.id); if (b) return (live.uid && b.uid === live.uid) ? "mine" : "taken";
+    return "free"; }
+  function myBooking(){ return live.uid ? live.bookings[live.uid] || null : null; }
+  function findSlot(id){ var l = S.slots; for (var i=0;i<l.length;i++) if (l[i].id === id) return l[i]; return null; }
+
+  /* ---------- render ---------- */
+  var app = document.getElementById("app");
+  function render(){
+    var ae = document.activeElement, fid = ae && ae.id, ss = null, se = null;
+    if (fid && "selectionStart" in ae) { try { ss = ae.selectionStart; se = ae.selectionEnd; } catch(e){} }
+    app.replaceChildren(view());
+    if (fid) { var el = document.getElementById(fid); if (el) { el.focus({ preventScroll:true }); if (ss != null) { try { el.setSelectionRange(ss, se); } catch(e){} } } }
+  }
+
+  function view(){
+    var c = cur().config;
+    var wrap = h("main", { class:"wrap" });
+    wrap.append(h("header", null,
+      h("div", { class:"eyebrow", text:"Онлайн · " + c.minutes + " мин · время " + tzLabel(c.tz) }),
+      draft ? h("input", { id:"e-heading", type:"text", value:draft.config.heading, "aria-label":"Заголовок", oninput:function(e){ draft.config.heading = e.target.value; } })
+            : h("h1", { text:c.heading }),
+      draft ? h("textarea", { id:"e-about", "aria-label":"Описание", value:draft.config.about, oninput:function(e){ draft.config.about = e.target.value; } })
+            : h("p", { class:"about", text:c.about }),
+      draft ? h("label", null, "Ваш контакт для связи (например, Telegram)", h("input", { id:"e-contact", type:"text", value:draft.config.contact, placeholder:"@username", oninput:function(e){ draft.config.contact = e.target.value; } }))
+            : (c.contact ? h("div", { class:"contact" }, "Связь:", h("b", { text:c.contact }), h("button", { class:"btn small ghost", onclick:function(){ copy(c.contact, "Контакт скопирован."); } }, "Скопировать")) : null)
+    ));
+
+    if (live.canEditPage) wrap.append(ownerBar());
+    if (ui.msg) wrap.append(h("div", { class:"msg " + ui.msg.kind, role:"status", text:ui.msg.text }));
+
+    var mb = myBooking();
+    if (mb && !draft) { var ms = findSlot(mb.slotId);
+      wrap.append(h("div", { class:"panel" }, h("div", null, h("strong", null, "Вы записаны: "), ms ? slotText(ms) : "слот удалён"),
+        h("div", { class:"bar" }, h("button", { class:"btn small", disabled:ui.busy, onclick:cancelMine }, "Отменить запись")))); }
+
+    wrap.append(draft ? editGrid() : grid());
+    if (!draft && ui.selected) { var sel = findSlot(ui.selected); if (sel && status(sel) === "free") wrap.append(bookingPanel(sel)); }
+    if (live.canEditPage && !draft) wrap.append(requestsPanel());
+
+    wrap.append(h("footer", null,
+      "Время указано по " + (c.tz === "Europe/Moscow" ? "Москве (МСК, UTC+3)" : c.tz) + "." +
+      (sameZone() ? "" : " Под каждым слотом — ваше местное время (" + viewerTz + ").")));
+    return wrap;
+  }
+
+  function groupDays(slots){
+    var tz = S.config.tz, map = {};
+    slots.slice().sort(function(a,b){ return a.start < b.start ? -1 : 1; }).forEach(function(s){ var k = dayKey(s.start, tz); (map[k] = map[k] || []).push(s); });
+    return Object.keys(map).sort().map(function(k){ return { key:k, slots:map[k] }; });
+  }
+  function dayHead(s){ var tz = S.config.tz;
+    return h("div", { class:"day-h" }, h("span", { class:"wd", text:fmt(s.start, tz, { weekday:"short" }) }), h("span", { class:"dt", text:fmt(s.start, tz, { day:"numeric", month:"long" }) })); }
+
+  function grid(){
+    var days = groupDays(S.slots).filter(function(d){ return d.slots.some(function(s){ return status(s) !== "past"; }); });
+    if (!days.length) return h("div", { class:"empty" }, "Свободных слотов пока нет. " + (S.config.contact ? "Напишите " + S.config.contact + ", чтобы договориться о времени." : ""));
+    var other = !sameZone();
+    return h("section", { class:"days", "aria-label":"Свободное время" }, days.map(function(d){
+      return h("div", { class:"day" }, dayHead(d.slots[0]), d.slots.map(function(s){
+        var st = status(s), sel = ui.selected === s.id && st === "free";
+        var chip = st === "mine" ? "ваша запись" : st === "taken" ? "занято" : st === "past" ? "прошло" : null;
+        return h("button", { class:"slot " + st + (sel ? " sel" : ""), disabled: st !== "free" ? true : null, "aria-pressed": st === "free" ? String(sel) : null,
+            onclick:function(){ ui.selected = sel ? null : s.id; ui.msg = null; render(); } },
+          h("span", { class:"t", text: hm(s.start, S.config.tz) + " – " + hm(endIso(s), S.config.tz) }),
+          other ? h("span", { class:"sub", text:"у вас " + hm(s.start, viewerTz) }) : null,
+          chip ? h("span", { class:"chip", text:chip }) : null);
+      }));
+    }));
+  }
+
+  function bookingPanel(s){
+    var f = ui.form, canDirect = live.db && live.uid && live.canWrite !== false && !myBooking();
+    function field(id, key, label, ph, area){
+      var attrs = { id:id, value:f[key], placeholder:ph, oninput:function(e){ f[key] = e.target.value; } };
+      return h("label", { for:id }, label, area ? h("textarea", attrs) : h("input", Object.assign({ type:"text" }, attrs)));
+    }
+    return h("section", { class:"panel accent", "aria-label":"Запись" },
+      h("h2", { text:slotText(s) }),
+      h("div", { class:"grid2" }, field("f-name", "name", "Имя", "Как к вам обращаться"), field("f-contact", "contact", "Telegram или другой контакт", "@username")),
+      field("f-note", "note", "Что хотите прокачать (необязательно)", "Например: трансформеры, бустинг, метрики", true),
+      h("div", { class:"bar" },
+        canDirect ? h("button", { class:"btn primary", disabled:ui.busy, onclick:function(){ book(s); } }, ui.busy ? "Записываю…" : "Записаться") : null,
+        h("button", { class:"btn" + (canDirect ? "" : " primary"), onclick:function(){ copy(requestText(s), "Сообщение скопировано. Отправьте его " + (S.config.contact || "организатору") + "."); } }, "Скопировать сообщение")),
+      h("p", { class:"note", text: canDirect
+        ? "«Записаться» сразу занимает слот. Если удобнее, скопируйте сообщение и отправьте его в Telegram."
+        : "Скопируйте сообщение и отправьте его " + (S.config.contact || "организатору") + " — слот закрепят за вами после подтверждения." }));
+  }
+  function requestText(s){ var f = ui.form;
+    return "Привет! Хочу записаться: " + S.config.heading + ".\nСлот: " + slotText(s) + "." +
+      (f.name.trim() ? "\nИмя: " + f.name.trim() : "") + (f.contact.trim() ? "\nКонтакт: " + f.contact.trim() : "") + (f.note.trim() ? "\nХочу прокачать: " + f.note.trim() : ""); }
+
+  /* ---------- owner ---------- */
+  function ownerBar(){
+    if (!draft) return h("div", { class:"bar" }, h("button", { class:"btn", onclick:function(){ draft = JSON.parse(JSON.stringify(S)); ui.selected = null; ui.msg = null; render(); } }, "Редактировать слоты и текст"));
+    return h("div", { class:"panel" },
+      h("div", { class:"bar" },
+        h("button", { class:"btn primary", disabled:ui.saving, onclick:save }, ui.saving ? "Сохраняю…" : "Сохранить и опубликовать"),
+        h("button", { class:"btn ghost", disabled:ui.saving, onclick:function(){ draft = null; render(); } }, "Отменить")),
+      h("p", { class:"note", text:"Пока вы не нажали «Сохранить», гости видят прежнюю версию. «Занят» закрывает слот вручную — например, если человек записался через Telegram." }));
+  }
+  function editGrid(){
+    var a = ui.add;
+    var days = groupDays(draft.slots);
+    var adder = h("div", { class:"panel" }, h("h2", { text:"Добавить слот" }),
+      h("div", { class:"bar" },
+        h("label", { for:"a-date" }, "Дата", h("input", { id:"a-date", type:"date", value:a.date, oninput:function(e){ a.date = e.target.value; } })),
+        h("label", { for:"a-time" }, "Начало (" + tzLabel(draft.config.tz) + ")", h("input", { id:"a-time", type:"time", value:a.time, oninput:function(e){ a.time = e.target.value; } })),
+        h("label", { for:"a-min" }, "Минут", h("input", { id:"a-min", type:"number", min:"15", step:"15", value:a.minutes || String(draft.config.minutes), oninput:function(e){ a.minutes = e.target.value; } })),
+        h("button", { class:"btn primary", style:"align-self:flex-end", onclick:addSlot }, "Добавить")));
+    var g = h("section", { class:"days" }, days.map(function(d){
+      return h("div", { class:"day" }, dayHead(d.slots[0]), d.slots.map(function(s){
+        return h("div", { class:"edit-slot" },
+          h("div", { class:"row" }, h("span", { class:"mono", text:hm(s.start, draft.config.tz) + "–" + hm(endIso(s), draft.config.tz) })),
+          h("button", { class:"btn small ghost", "aria-label":"Удалить слот", onclick:function(){ draft.slots = draft.slots.filter(function(x){ return x.id !== s.id; }); render(); } }, "Удалить"),
+          h("label", { class:"chk", for:"h-" + s.id }, h("input", { id:"h-" + s.id, type:"checkbox", checked:s.held, onchange:function(e){ s.held = e.target.checked; render(); } }), "Занят"),
+          s.held ? h("input", { id:"n-" + s.id, type:"text", placeholder:"кто (видно всем как «занято»)", value:s.holdNote, style:"grid-column:1/-1", oninput:function(e){ s.holdNote = e.target.value; } }) : null);
+      }));
+    }));
+    return h("div", { style:"display:flex;flex-direction:column;gap:14px" }, adder, days.length ? g : h("div", { class:"empty", text:"Слотов нет — добавьте первый." }));
+  }
+  function addSlot(){
+    var a = ui.add, m = parseInt(a.minutes || draft.config.minutes, 10);
+    if (!a.date || !a.time || !(m > 0)) { ui.msg = { kind:"err", text:"Укажите дату, время начала и длительность." }; render(); return; }
+    var iso = zonedToIso(a.date, a.time, draft.config.tz);
+    if (draft.slots.some(function(x){ return x.start === iso; })) { ui.msg = { kind:"err", text:"Слот на это время уже есть." }; render(); return; }
+    draft.slots.push({ id:"s" + Date.now().toString(36), start:iso, minutes:m, held:false, holdNote:"" });
+    ui.add.time = ""; ui.msg = null; render();
+  }
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
+  function buildDoc(state){
+    var resetEl = document.head.querySelector("style"), reset = resetEl ? resetEl.textContent : "";
+    var json = JSON.stringify(state).replace(/</g, "\\u003c");
+    var SC = "<" + "/script>";
+    return "<!doctype html><html><head><meta charset=utf8><meta name=viewport content=\"width=device-width,initial-scale=1,viewport-fit=cover\"><style>" + reset + "</style></head><body>" +
+      "<title>" + esc(TITLE) + "</title>\n<meta name=\"claude:viewport-fit-sides\" content=\"cover\">\n" +
+      document.getElementById("fonts").outerHTML + "\n<style id=\"css\">" + document.getElementById("css").textContent + "</style>\n<div id=\"app\"></div>\n" +
+      "<script type=\"application/json\" id=\"state\">" + json + SC + "\n<script id=\"main\">" + document.getElementById("main").textContent + SC + "\n</body></html>";
+  }
+  async function save(){
+    var art = window.claude && window.claude.use ? await window.claude.use("artifact") : null;
+    if (!art) { ui.msg = { kind:"err", text:"Сохранение недоступно в этом окне. Откройте страницу на claude.ai." }; render(); return; }
+    draft.config.minutes = draft.config.minutes || 60;
+    ui.saving = true; render();
+    try { await art.publish(buildDoc(draft)); }
+    catch(e){ ui.saving = false;
+      var code = e && e.code;
+      ui.msg = { kind:"err", text: code === "conflict" ? "Страницу только что изменили в другом окне — она обновится." : (code === "not_writer" || code === "not_granted") ? "У вас нет прав на изменение страницы." : "Не получилось сохранить (" + (code || "ошибка") + "). Попробуйте ещё раз." };
+      render(); }
+  }
+  function requestsPanel(){
+    var ids = Object.keys(live.bookings).filter(function(u){ return live.bookings[u]; });
+    ids.sort(function(a,b){ var sa = findSlot(live.bookings[a].slotId), sb = findSlot(live.bookings[b].slotId); return (sa ? sa.start : "z") < (sb ? sb.start : "z") ? -1 : 1; });
+    var held = S.slots.filter(function(s){ return s.held; });
+    var p = h("section", { class:"panel" }, h("h2", { text:"Записи" }));
+    if (live.dbState === "none") { p.append(h("p", { class:"note", text:"Прямые записи недоступны в этом окне. Ручные отметки «занят» — в режиме редактирования." })); return p; }
+    if (!ids.length && !held.length) { p.append(h("p", { class:"note", text: live.dbState === "loading" ? "Загружаю записи…" : "Пока никто не записался. Здесь появятся имя, контакт и пожелания каждого." })); return p; }
+    var rows = ids.map(function(u){ var b = live.bookings[u], r = live.requests[u] || {}, s = findSlot(b.slotId), win = bookingFor(b.slotId);
+      return h("tr", null,
+        h("td", { class:"mono", text: s ? slotText(s) : "слот удалён" }),
+        h("td", { class:"wrapc", text: (r.name || "—") + (win && win.uid !== u ? " (позже другого — конфликт)" : "") }),
+        h("td", { class:"wrapc", text: r.contact || "—" }),
+        h("td", { class:"wrapc", text: r.note || "" }),
+        h("td", null, h("button", { class:"btn small", disabled:ui.busy, onclick:function(){ cancelFor(u); } }, "Отменить")));
+    });
+    held.forEach(function(s){ rows.push(h("tr", null, h("td", { class:"mono", text:slotText(s) }), h("td", { class:"wrapc", text:(s.holdNote || "—") + " · вручную" }), h("td", null, ""), h("td", null, ""), h("td", null, ""))); });
+    p.append(h("div", { class:"tbl-wrap" }, h("table", null, h("thead", null, h("tr", null, ["Слот","Имя","Контакт","Пожелания",""].map(function(t){ return h("th", { text:t }); }))), h("tbody", null, rows))));
+    return p;
+  }
+
+  /* ---------- actions ---------- */
+  function copy(text, okText){
+    function done(ok){ ui.msg = ok ? { kind:"ok", text:okText } : { kind:"info", text:"Скопируйте вручную:\n" + text }; render(); }
+    try { navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(false); }); } catch(e){ done(false); }
+  }
+  async function book(s){
+    var f = ui.form;
+    if (!f.name.trim() || !f.contact.trim()) { ui.msg = { kind:"err", text:"Укажите имя и контакт, чтобы с вами могли связаться." }; render(); return; }
+    if (status(s) !== "free") { ui.msg = { kind:"err", text:"Этот слот уже заняли. Выберите другой." }; ui.selected = null; render(); return; }
+    ui.busy = true; render();
+    var at = Date.now();
+    try {
+      await live.db.doc("requests/" + live.uid).set({ slotId:s.id, name:f.name.trim().slice(0,120), contact:f.contact.trim().slice(0,120), note:f.note.trim().slice(0,600), at:at });
+      await live.db.doc("bookings/" + live.uid).set({ slotId:s.id, at:at });
+      ui.msg = { kind:"ok", text:"Готово, вы записаны: " + slotText(s) + "." }; ui.selected = null;
+    } catch(e){
+      if (e && e.code === "invalid_argument") live.canWrite = false;
+      ui.msg = { kind:"err", text:"Не получилось записаться напрямую. Скопируйте сообщение и отправьте его " + (S.config.contact || "организатору") + "." };
+    }
+    ui.busy = false; render();
+  }
+  async function cancelFor(uid){
+    ui.busy = true; render();
+    try { await live.db.doc("bookings/" + uid).delete(); await live.db.doc("requests/" + uid).delete(); ui.msg = { kind:"ok", text:"Запись отменена, слот снова свободен." }; }
+    catch(e){ ui.msg = { kind:"err", text:"Не получилось отменить запись. Попробуйте ещё раз." }; }
+    ui.busy = false; render();
+  }
+  function cancelMine(){ if (live.uid) cancelFor(live.uid); }
+
+  /* ---------- boot ---------- */
+  render();
+  (async function(){
+    var use = window.claude && window.claude.use ? window.claude.use : null;
+    if (!use) { live.dbState = "none"; render(); return; }
+    var res = await Promise.all([use("db"), use("user")]), db = res[0], user = res[1];
+    if (user) { live.user = user;
+      var r2 = await Promise.all([user.isOwner(), user.canEdit(), user.id(), user.can("data.write")]);
+      live.isOwner = r2[0]; live.canEditPage = r2[1]; live.uid = r2[2]; live.canWrite = r2[3]; }
+    if (!db) { live.dbState = "none"; render(); return; }
+    live.db = db;
+    var timer = setTimeout(function(){ if (live.dbState === "loading") { live.dbState = "slow"; render(); } }, 10000);
+    db.collection("bookings").onSnapshot(function(snap){
+      var m = {}; snap.docs.forEach(function(d){ if (d.exists) m[d.id] = d.data(); }); live.bookings = m;
+      if (!snap.metadata.fromCache) { live.dbState = "ok"; clearTimeout(timer); }
+      render();
+    }, function(){ live.dbState = "none"; clearTimeout(timer); render(); });
+    if (live.canEditPage) db.collection("requests").onSnapshot(function(snap){
+      var m = {}; snap.docs.forEach(function(d){ if (d.exists) m[d.id] = d.data(); }); live.requests = m; render();
+    }, function(){});
+    render();
+  })();
+})();
+</script>
+
+</body>
+</html>
