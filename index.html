@@ -33,6 +33,7 @@ h2{font-family:var(--f-display);font-weight:500;font-size:18px;margin:0}
 .contact b{color:var(--ink);font-weight:600;user-select:all}
 .mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+a.btn{text-decoration:none;display:inline-block}
 .btn{font:inherit;font-weight:600;font-size:14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 14px;cursor:pointer}
 .btn:hover{border-color:var(--accent)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -83,7 +84,7 @@ footer{font-size:13px;color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.slot,.btn{transition:border-color .15s,background-color .15s,filter .15s}}
 </style>
 <div id="app"></div>
-<script type="application/json" id="state">{"config":{"heading":"Мок-собеседование по теории ML и DL","about":"Разбираем теорию так, как спрашивают на собеседованиях: bias–variance, регуляризация, градиентный бустинг, метрики, backprop, оптимизаторы, attention и трансформеры. 60 минут онлайн, в конце разбор ответов.","contact":"","tz":"Europe/Moscow","minutes":60},"slots":[{"id":"s1127a","start":"2026-11-27T08:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1127b","start":"2026-11-27T12:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1127c","start":"2026-11-27T16:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1128a","start":"2026-11-28T08:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1128b","start":"2026-11-28T12:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1129a","start":"2026-11-29T09:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1129b","start":"2026-11-29T13:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1130a","start":"2026-11-30T08:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1130b","start":"2026-11-30T12:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1130c","start":"2026-11-30T16:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1201a","start":"2026-12-01T08:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1201b","start":"2026-12-01T12:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1201c","start":"2026-12-01T16:00:00.000Z","minutes":60,"held":false,"holdNote":""}]}</script>
+<script type="application/json" id="state">{"config":{"heading":"Мок-собеседование по теории ML и DL","about":"Разбираем теорию так, как спрашивают на собеседованиях: bias–variance, регуляризация, градиентный бустинг, метрики, backprop, оптимизаторы, attention и трансформеры. 60 минут онлайн, в конце разбор ответов.","contact":"@AlsuRafailovna","tz":"Europe/Moscow","minutes":60},"slots":[{"id":"s1127a","start":"2026-11-27T08:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1127b","start":"2026-11-27T12:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1127c","start":"2026-11-27T16:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1128a","start":"2026-11-28T08:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1128b","start":"2026-11-28T12:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1129a","start":"2026-11-29T09:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1129b","start":"2026-11-29T13:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1130a","start":"2026-11-30T08:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1130b","start":"2026-11-30T12:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1130c","start":"2026-11-30T16:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1201a","start":"2026-12-01T08:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1201b","start":"2026-12-01T12:00:00.000Z","minutes":60,"held":false,"holdNote":""},{"id":"s1201c","start":"2026-12-01T16:00:00.000Z","minutes":60,"held":false,"holdNote":""}]}</script>
 <script id="main">
 (function(){
   var TITLE = "Запись на мок";
@@ -220,11 +221,15 @@ footer{font-size:13px;color:var(--muted)}
       field("f-note", "note", "Что хотите прокачать (необязательно)", "Например: трансформеры, бустинг, метрики", true),
       h("div", { class:"bar" },
         canDirect ? h("button", { class:"btn primary", disabled:ui.busy, onclick:function(){ book(s); } }, ui.busy ? "Записываю…" : "Записаться") : null,
-        h("button", { class:"btn" + (canDirect ? "" : " primary"), onclick:function(){ copy(requestText(s), "Сообщение скопировано. Отправьте его " + (S.config.contact || "организатору") + "."); } }, "Скопировать сообщение")),
+        tgUser() ? h("a", { class:"btn" + (canDirect ? "" : " primary"), href:"https://t.me/" + tgUser(), target:"_blank", rel:"noopener",
+            onclick:function(e){ e.currentTarget.href = "https://t.me/" + tgUser() + "?text=" + encodeURIComponent(requestText(s)); } }, "Отправить в Telegram") : null,
+        h("button", { class:"btn" + (canDirect || tgUser() ? "" : " primary"), onclick:function(){ copy(requestText(s), "Сообщение скопировано. Отправьте его " + (S.config.contact || "организатору") + "."); } }, "Скопировать сообщение")),
       h("p", { class:"note", text: canDirect
         ? "«Записаться» сразу занимает слот. Если удобнее, скопируйте сообщение и отправьте его в Telegram."
+        : tgUser() ? "«Отправить в Telegram» откроет чат с " + S.config.contact + " с готовым сообщением. Если текст не подставился, скопируйте его кнопкой рядом. Слот закрепят за вами после подтверждения."
         : "Скопируйте сообщение и отправьте его " + (S.config.contact || "организатору") + " — слот закрепят за вами после подтверждения." }));
   }
+  function tgUser(){ var m = /^@?([A-Za-z0-9_]{5,32})$/.exec((S.config.contact || "").trim()); return m ? m[1] : ""; }
   function requestText(s){ var f = ui.form;
     return "Привет! Хочу записаться: " + S.config.heading + ".\nСлот: " + slotText(s) + "." +
       (f.name.trim() ? "\nИмя: " + f.name.trim() : "") + (f.contact.trim() ? "\nКонтакт: " + f.contact.trim() : "") + (f.note.trim() ? "\nХочу прокачать: " + f.note.trim() : ""); }
