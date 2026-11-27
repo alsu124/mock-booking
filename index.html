@@ -50,7 +50,17 @@ a.btn{text-decoration:none;display:inline-block}
 .slot{font:inherit;text-align:left;display:flex;flex-direction:column;gap:2px;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
 .slot .t{font-family:var(--f-mono);font-size:15px;font-variant-numeric:tabular-nums}
 .slot .sub{font-size:12px;color:var(--muted)}
-.slot.free:hover{border-color:var(--accent)}
+.slot.free{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.slot.free .t{color:var(--accent);font-weight:600}
+.slot.free .chip{color:var(--accent)}
+.slot.free:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--surface))}
+.week{display:flex;flex-direction:column;gap:12px}
+.week-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}
+.count{font-size:13px;font-weight:600;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:2px 10px}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--muted);align-items:center}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:1px solid var(--line)}
+.legend .lf{background:var(--accent-soft);border-color:var(--accent)}
+.legend .lt{border-style:dashed;border-color:var(--taken)}
 .slot.sel{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
 .slot.taken,.slot.past{cursor:default;background:transparent;color:var(--taken);border-style:dashed}
 .slot.taken .t{text-decoration:line-through}
@@ -195,18 +205,37 @@ footer{font-size:13px;color:var(--muted)}
   function grid(){
     var days = groupDays(S.slots).filter(function(d){ return d.slots.some(function(s){ return status(s) !== "past"; }); });
     if (!days.length) return h("div", { class:"empty" }, "Свободных слотов пока нет. " + (S.config.contact ? "Напишите " + S.config.contact + ", чтобы договориться о времени." : ""));
-    var other = !sameZone();
-    return h("section", { class:"days", "aria-label":"Свободное время" }, days.map(function(d){
+    var other = !sameZone(), tz = S.config.tz;
+    var weeks = [], wmap = {};
+    days.forEach(function(d){
+      var p = d.key.split("-").map(Number), dt = new Date(Date.UTC(p[0], p[1]-1, p[2]));
+      var mon = new Date(dt.getTime() - ((dt.getUTCDay() + 6) % 7) * 86400000), wk = mon.toISOString().slice(0,10);
+      if (!wmap[wk]) { wmap[wk] = { mon:mon, days:[] }; weeks.push(wmap[wk]); }
+      wmap[wk].days.push(d);
+    });
+    function dm(t){ return new Intl.DateTimeFormat("ru-RU", { timeZone:"UTC", day:"numeric", month:"long" }).format(t); }
+    function freeCount(list){ var n = 0; list.forEach(function(d){ d.slots.forEach(function(s){ if (status(s) === "free") n++; }); }); return n; }
+    function plural(n){ var a = n % 10, b = n % 100; return a === 1 && b !== 11 ? "свободный слот" : a >= 2 && a <= 4 && (b < 12 || b > 14) ? "свободных слота" : "свободных слотов"; }
+    return h("div", { style:"display:flex;flex-direction:column;gap:28px" },
+      h("div", { class:"legend" }, h("span", null, h("i", { class:"lf" }), "свободно — нажмите, чтобы выбрать"), h("span", null, h("i", { class:"lt" }), "занято или прошло")),
+      weeks.map(function(w){
+        var n = freeCount(w.days);
+        return h("section", { class:"week" },
+          h("div", { class:"week-h" }, h("h2", { text: dm(w.mon) + " – " + dm(new Date(w.mon.getTime() + 6*86400000)) }), h("span", { class:"count", text: n + " " + plural(n) })),
+          weekDays(w.days));
+      }));
+    function weekDays(list){ return h("div", { class:"days", "aria-label":"Свободное время" }, list.map(function(d){
       return h("div", { class:"day" }, dayHead(d.slots[0]), d.slots.map(function(s){
         var st = status(s), sel = ui.selected === s.id && st === "free";
-        var chip = st === "mine" ? "ваша запись" : st === "taken" ? "занято" : st === "past" ? "прошло" : null;
+        var chip = st === "mine" ? "ваша запись" : st === "taken" ? "занято" : st === "past" ? "прошло" : sel ? "выбрано" : "свободно";
         return h("button", { class:"slot " + st + (sel ? " sel" : ""), disabled: st !== "free" ? true : null, "aria-pressed": st === "free" ? String(sel) : null,
-            onclick:function(){ ui.selected = sel ? null : s.id; ui.msg = null; render(); } },
+            onclick:function(){ ui.selected = sel ? null : s.id; ui.msg = null; render();
+              var pn = document.querySelector(".panel.accent"); if (pn) pn.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"nearest" }); } },
           h("span", { class:"t", text: hm(s.start, S.config.tz) + " – " + hm(endIso(s), S.config.tz) }),
           other ? h("span", { class:"sub", text:"у вас " + hm(s.start, viewerTz) }) : null,
           chip ? h("span", { class:"chip", text:chip }) : null);
       }));
-    }));
+    })); }
   }
 
   function bookingPanel(s){
